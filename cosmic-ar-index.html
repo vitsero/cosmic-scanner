@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>COSMIC AR</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'Rajdhani',sans-serif;color:#fff;}
+::-webkit-scrollbar{display:none;}
+#app{width:100vw;height:100vh;position:relative;overflow:hidden;background:#000008;}
+canvas#stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.screen{position:absolute;inset:0 0 62px 0;z-index:1;overflow:hidden;}
+nav{position:absolute;bottom:0;left:0;right:0;height:62px;z-index:10;display:flex;align-items:stretch;background:rgba(0,0,10,.96);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.06);}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:transparent;cursor:pointer;position:relative;font-family:'Orbitron',monospace;}
+nav button .ic{font-size:19px;transition:filter .2s;}
+nav button .lb{font-size:7px;letter-spacing:2px;font-weight:700;transition:all .2s;color:rgba(255,255,255,.22);}
+nav button.active .lb{color:#ff00ff;text-shadow:0 0 8px #ff00ff;}
+nav button.active .ic{filter:drop-shadow(0 0 7px #ff00ff);}
+nav button:not(.active) .ic{filter:grayscale(.7) opacity(.35);}
+nav button.active::before{content:'';position:absolute;top:0;left:25%;right:25%;height:2px;border-radius:2px;background:linear-gradient(90deg,#ff00ff,#00ffff);box-shadow:0 0 8px #ff00ff;}
+#toast{display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:999;background:rgba(0,0,0,.92);border:1px solid #00ffff;border-radius:12px;padding:10px 22px;color:#00ffff;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:1px;box-shadow:0 0 20px rgba(0,255,255,.4);backdrop-filter:blur(12px);white-space:nowrap;}
+#homeScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 24px;gap:26px;}
+.subtitle{font-size:10px;letter-spacing:6px;color:#ff00ff;text-shadow:0 0 12px #ff00ff;}
+.bigtitle{font-size:44px;font-weight:900;line-height:1.05;text-align:center;background:linear-gradient(135deg,#00ffff 0%,#ff00ff 50%,#00ff9f 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 18px rgba(255,0,255,.5));}
+.ring-wrap{position:relative;width:154px;height:154px;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-num{font-size:38px;font-weight:900;color:#fff;line-height:1;text-shadow:0 0 20px #00ffff;font-family:'Orbitron',monospace;}
+.ring-sub{font-size:9px;color:rgba(255,255,255,.35);letter-spacing:2px;}
+.ring-pct{font-size:14px;color:#00ffff;margin-top:4px;text-shadow:0 0 8px #00ffff;font-family:'Orbitron',monospace;}
+.stats{display:flex;gap:12px;width:100%;max-width:320px;}
+.stat{flex:1;background:rgba(255,255,255,.04);border-radius:12px;padding:12px 6px;text-align:center;backdrop-filter:blur(10px);}
+.stat-val{font-size:22px;font-weight:900;font-family:'Orbitron',monospace;}
+.stat-lbl{font-size:8px;color:rgba(255,255,255,.35);letter-spacing:1px;margin-top:2px;}
+.btn-primary{width:100%;max-width:300px;padding:16px 0;border-radius:50px;border:none;cursor:pointer;background:linear-gradient(135deg,#ff00ff,#7b2dff);color:#fff;font-family:'Orbitron',monospace;font-size:13px;letter-spacing:3px;font-weight:700;box-shadow:0 0 28px rgba(255,0,255,.5);}
+.btn-secondary{width:100%;max-width:300px;padding:13px 0;border-radius:50px;cursor:pointer;background:transparent;border:1px solid rgba(0,255,255,.3);color:#00ffff;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:3px;backdrop-filter:blur(6px);}
+#exploreScreen{display:flex;flex-direction:column;height:100%;overflow:hidden;}
+.exp-header{padding:20px 20px 0;flex-shrink:0;}
+.exp-cat{font-size:9px;letter-spacing:5px;color:#ff00ff;margin-bottom:4px;}
+.exp-title{font-size:20px;font-family:'Orbitron',monospace;background:linear-gradient(90deg,#00ffff,#ff00ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.search-box{margin-top:12px;position:relative;}
+.search-box span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.3);font-size:13px;}
+.search-box input{width:100%;padding:9px 12px 9px 34px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fff;font-family:'Orbitron',monospace;font-size:11px;outline:none;}
+.tabs{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:2px;}
+.tab{flex-shrink:0;padding:6px 14px;border-radius:20px;border:none;cursor:pointer;font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.35);transition:all .25s;}
+.tab.active{background:linear-gradient(135deg,#ff00ff,#7b2dff);color:#fff;box-shadow:0 0 12px rgba(255,0,255,.4);}
+.exp-count{margin-top:8px;margin-bottom:2px;font-size:9px;color:rgba(255,255,255,.25);letter-spacing:2px;}
+.exp-list{flex:1;overflow-y:auto;padding:4px 20px 20px;}
+.obj-card{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;backdrop-filter:blur(8px);transition:all .3s;}
+.obj-card.found{background:rgba(0,255,255,.05);border-color:rgba(0,255,255,.25);box-shadow:0 0 12px rgba(0,255,255,.08);}
+.obj-em{font-size:26px;flex-shrink:0;transition:filter .3s;}
+.obj-card:not(.found) .obj-em{filter:grayscale(1) opacity(.25);}
+.obj-card.found .obj-em{filter:drop-shadow(0 0 8px #00ffff);}
+.obj-name{font-size:13px;font-weight:700;letter-spacing:.5px;color:rgba(255,255,255,.3);}
+.obj-card.found .obj-name{color:#fff;}
+.badge{font-size:8px;padding:2px 7px;border-radius:20px;background:rgba(0,255,255,.12);color:#00ffff;letter-spacing:1px;vertical-align:middle;margin-left:6px;}
+.obj-desc{font-size:10px;color:rgba(255,255,255,.32);line-height:1.5;margin-top:3px;}
+.obj-meta{font-size:9px;color:rgba(0,255,255,.55);margin-top:4px;}
+.lock{font-size:16px;flex-shrink:0;}
+#arScreen{height:100%;position:relative;overflow:hidden;background:#000;}
+#arVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;}
+#arOverlay{position:absolute;inset:0;background:rgba(0,0,20,.3);display:none;}
+#arGrid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,255,.04) 1px,transparent 1px);background-size:40px 40px;animation:gridScroll 8s linear infinite;display:none;}
+.ar-corner{position:absolute;width:28px;height:28px;border-top:2px solid #00ffff;border-left:2px solid #00ffff;opacity:.8;box-shadow:0 0 8px rgba(0,255,255,.4);display:none;}
+#arTop{position:absolute;top:28px;left:50%;transform:translateX(-50%);text-align:center;font-family:'Orbitron',monospace;display:none;}
+.ar-label{font-size:10px;letter-spacing:4px;color:#00ffff;text-shadow:0 0 10px #00ffff;}
+.ar-count{font-size:8px;color:rgba(255,255,255,.35);letter-spacing:2px;margin-top:2px;}
+#arReticle{display:none;position:absolute;inset:0;align-items:center;justify-content:center;pointer-events:none;}
+.aring{position:absolute;border-radius:50%;border:1px solid rgba(0,255,255,.25);box-shadow:0 0 8px rgba(0,255,255,.15);}
+.ch-h,.ch-v{position:absolute;background:rgba(255,0,255,.9);}
+.ch-h{top:50%;left:50%;width:14px;height:1px;transform:translate(-50%,-50%);}
+.ch-v{top:50%;left:50%;width:1px;height:14px;transform:translate(-50%,-50%);}
+.scan-line{position:absolute;width:220px;height:2px;background:linear-gradient(90deg,transparent,#00ffff,transparent);box-shadow:0 0 8px #00ffff;animation:scanLine 1.6s ease-in-out infinite;}
+#arDetected{display:none;position:absolute;inset:0;align-items:center;justify-content:center;}
+#arTarget{position:relative;width:130px;height:130px;border:2px solid #00ffff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:50px;box-shadow:0 0 28px rgba(0,255,255,.5),inset 0 0 28px rgba(0,255,255,.1);animation:targetPulse 1s ease-in-out infinite;}
+#arBottom{position:absolute;bottom:76px;left:0;right:0;padding:0 18px;font-family:'Orbitron',monospace;display:none;}
+#progressWrap{display:none;margin-bottom:14px;}
+#scanMsg{font-size:8px;color:#00ffff;letter-spacing:3px;margin-bottom:6px;text-align:center;text-shadow:0 0 8px #00ffff;}
+#progressBar{height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;}
+#progressFill{height:100%;width:0%;border-radius:2px;background:linear-gradient(90deg,#7b2dff,#00ffff,#ff00ff);box-shadow:0 0 6px #00ffff;transition:width .1s linear;}
+#detectedCard{display:none;margin-bottom:14px;background:rgba(0,0,0,.88);border:1px solid rgba(0,255,255,.4);border-radius:16px;padding:14px;backdrop-filter:blur(20px);box-shadow:0 0 24px rgba(0,255,255,.15);}
+.dc-head{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.dc-em{font-size:30px;}
+.dc-name{font-size:15px;font-weight:700;color:#fff;letter-spacing:.5px;}
+.dc-type{font-size:8px;color:#00ffff;letter-spacing:2px;margin-top:3px;}
+.dc-desc{font-size:11px;color:rgba(255,255,255,.55);line-height:1.55;margin-bottom:12px;font-family:'Rajdhani',sans-serif;}
+.dc-btns{display:flex;gap:10px;}
+#btnDiscover{flex:2;padding:12px 0;border-radius:10px;border:none;cursor:pointer;background:linear-gradient(135deg,#00ffff,#7b2dff);color:#fff;font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:2px;box-shadow:0 0 16px rgba(0,255,255,.35);}
+#btnDismiss{flex:1;padding:12px 0;border-radius:10px;cursor:pointer;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.45);font-family:'Orbitron',monospace;font-size:10px;}
+#btnScan{width:100%;padding:15px 0;border-radius:50px;border:none;cursor:pointer;background:linear-gradient(135deg,#ff00ff,#7b2dff,#00ffff);color:#fff;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:3px;font-weight:700;box-shadow:0 0 26px rgba(255,0,255,.45);transition:all .3s;}
+#btnScan:disabled{background:rgba(255,255,255,.07);color:rgba(255,255,255,.35);box-shadow:none;}
+#arIdle{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 32px;gap:28px;background:radial-gradient(ellipse at 50% 35%,#0c0028 0%,#000 70%);}
+.ai-em{font-size:66px;filter:drop-shadow(0 0 30px #ff00ff);}
+.ai-title{font-family:'Orbitron',monospace;font-size:15px;font-weight:700;margin-bottom:14px;text-align:center;background:linear-gradient(90deg,#ff00ff,#00ffff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.ai-desc{font-size:13px;color:rgba(255,255,255,.5);line-height:1.85;text-align:center;}
+#btnEnableCam{padding:15px 44px;border-radius:50px;border:none;cursor:pointer;background:linear-gradient(135deg,#ff00ff,#7b2dff);color:#fff;font-family:'Orbitron',monospace;font-size:13px;letter-spacing:3px;font-weight:700;box-shadow:0 0 30px rgba(255,0,255,.5);}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes spinR{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
+@keyframes scanLine{0%,100%{transform:translateY(-45px)}50%{transform:translateY(45px)}}
+@keyframes targetPulse{0%,100%{box-shadow:0 0 18px rgba(0,255,255,.4),inset 0 0 18px rgba(0,255,255,.08)}50%{box-shadow:0 0 36px rgba(0,255,255,.8),inset 0 0 36px rgba(0,255,255,.18)}}
+@keyframes gridScroll{0%{background-position:0 0}100%{background-position:40px 40px}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ── SCREEN TRANSITIONS ─────────────────────────────────────────── */
+.screen {
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(.4,0,.2,1);
+}
+.screen.slide-out-left  { opacity:0; transform:translateX(-40px); pointer-events:none; }
+.screen.slide-out-right { opacity:0; transform:translateX(40px);  pointer-events:none; }
+.screen.slide-in-left   { animation: slideInLeft  0.35s cubic-bezier(.4,0,.2,1) forwards; }
+.screen.slide-in-right  { animation: slideInRight 0.35s cubic-bezier(.4,0,.2,1) forwards; }
+.screen.fade-in         { animation: fadeIn 0.3s ease forwards; }
+
+@keyframes slideInLeft  { from{opacity:0;transform:translateX(-40px)} to{opacity:1;transform:translateX(0)} }
+@keyframes slideInRight { from{opacity:0;transform:translateX(40px)}  to{opacity:1;transform:translateX(0)} }
+@keyframes fadeIn       { from{opacity:0}                              to{opacity:1} }
+
+/* nav active indicator pulse */
+nav button.active::before { animation: navBarPulse 2s ease-in-out infinite alternate; }
+@keyframes navBarPulse { from{opacity:.7;box-shadow:0 0 4px #ff00ff} to{opacity:1;box-shadow:0 0 12px #ff00ff,0 0 24px #ff00ff44} }
+
+/* btn hover */
+.btn-primary:active  { transform:scale(.97); }
+.btn-secondary:active{ transform:scale(.97); }
+#btnScan:active:not(:disabled){ transform:scale(.97); }
+#btnEnableCam:active { transform:scale(.97); }
+
+/* https warning banner */
+#httpsBanner{
+  display:none;position:fixed;top:0;left:0;right:0;z-index:9999;
+  background:linear-gradient(90deg,#ff3c00,#ff006e);
+  padding:10px 16px;font-family:'Orbitron',monospace;font-size:10px;
+  color:#fff;letter-spacing:1px;text-align:center;line-height:1.6;
+  box-shadow:0 2px 20px rgba(255,60,0,.5);
+}
+
+</style>
+</head>
+<body>
+
+<div id="httpsBanner">
+  &#9888; HTTPS RICHIESTO PER LA CAMERA &mdash;
+  Apri questo file su un server HTTPS (es. tiiny.host, GitHub Pages, Netlify)
+  oppure via localhost. Su file:// e http:// la fotocamera viene bloccata dal browser.
+</div>
+
+<div id="app">
+<canvas id="stars"></canvas>
+<div id="toast"></div>
+<div class="screen" id="homeScreen">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:0 24px;gap:26px;">
+    <div><div class="subtitle">ESPLORA L'UNIVERSO</div>
+    <div class="bigtitle">COSMIC<br>AR</div>
+    <div style="font-size:11px;color:rgba(255,255,255,.4);letter-spacing:4px;margin-top:10px;text-align:center;">SCOPRI IL CIELO NOTTURNO</div></div>
+    <div class="ring-wrap">
+      <svg width="154" height="154">
+        <circle cx="77" cy="77" r="62" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="8"/>
+        <circle id="ringProgress" cx="77" cy="77" r="62" fill="none" stroke="url(#pg)" stroke-width="8" stroke-linecap="round" style="filter:drop-shadow(0 0 8px #00ffff);transition:stroke-dashoffset 1.2s ease;"/>
+        <defs><linearGradient id="pg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00ffff"/><stop offset="50%" stop-color="#ff00ff"/><stop offset="100%" stop-color="#00ff9f"/></linearGradient></defs>
+      </svg>
+      <div class="ring-center"><div class="ring-num" id="ringNum">0</div><div class="ring-sub" id="ringTotal">/ 36 SCOPERTI</div><div class="ring-pct" id="ringPct">0%</div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-val" style="color:#ff00ff;text-shadow:0 0 10px #ff00ff;">16</div><div class="stat-lbl">COSTELLAZIONI</div></div>
+      <div class="stat"><div class="stat-val" style="color:#00ffff;text-shadow:0 0 10px #00ffff;">8</div><div class="stat-lbl">PIANETI</div></div>
+      <div class="stat"><div class="stat-val" style="color:#00ff9f;text-shadow:0 0 10px #00ff9f;">12</div><div class="stat-lbl">STELLE</div></div>
+    </div>
+    <button class="btn-primary" onclick="setScreen('ar')">AVVIA AR CAMERA</button>
+    <button class="btn-secondary" onclick="setScreen('explore')">CATALOGO CELESTE</button>
+  </div>
+</div>
+<div class="screen" id="exploreScreen" style="display:none;">
+  <div class="exp-header">
+    <div class="exp-cat">CATALOGO</div><div class="exp-title">Oggetti Celesti</div>
+    <div class="search-box"><span>&#128269;</span><input type="text" id="searchInput" placeholder="Cerca stelle, pianeti..." oninput="renderList()"/></div>
+    <div class="tabs">
+      <button class="tab active" id="tabC" onclick="setTab('c')">COSTELLAZIONI</button>
+      <button class="tab" id="tabP" onclick="setTab('p')">PIANETI</button>
+      <button class="tab" id="tabS" onclick="setTab('s')">STELLE</button>
+    </div>
+    <div class="exp-count" id="expCount"></div>
+  </div>
+  <div class="exp-list" id="expList"></div>
+</div>
+<div class="screen" id="arScreen" style="display:none;">
+  <div id="arIdle">
+    <div class="ai-em" id="arIdleEm">&#128247;</div>
+    <div style="text-align:center;"><div class="ai-title" id="arIdleTitle">AR CAMERA</div><div class="ai-desc" id="arIdleDesc">Premi il pulsante per attivare la fotocamera. Il browser mostrera' una richiesta di permesso: accettala per scoprire il cielo.</div></div>
+    <button id="btnEnableCam" onclick="enableCam()">ABILITA CAMERA</button>
+    <div style="font-size:10px;color:rgba(255,255,255,.2);letter-spacing:2px;font-family:'Orbitron',monospace;text-align:center;" id="arDiscCount"></div>
+  </div>
+  <video id="arVideo" muted playsinline autoplay></video>
+  <div id="arOverlay"></div>
+  <div id="arGrid"></div>
+  <div class="ar-corner" id="c1" style="top:22px;left:22px;transform:rotate(0deg);"></div>
+  <div class="ar-corner" id="c2" style="top:22px;right:22px;transform:rotate(90deg);"></div>
+  <div class="ar-corner" id="c3" style="bottom:82px;left:22px;transform:rotate(270deg);"></div>
+  <div class="ar-corner" id="c4" style="bottom:82px;right:22px;transform:rotate(180deg);"></div>
+  <div id="arTop"><div class="ar-label">AR SCANNER</div><div class="ar-count" id="arTopCount"></div></div>
+  <div id="arReticle">
+    <div class="aring" style="width:140px;height:140px;animation:spin 2.2s linear infinite;"></div>
+    <div class="aring" style="width:190px;height:190px;animation:spinR 3s linear infinite;"></div>
+    <div class="aring" style="width:240px;height:240px;animation:spin 3.9s linear infinite;"></div>
+    <div class="ch-h"></div><div class="ch-v"></div>
+    <div class="scan-line"></div>
+  </div>
+  <div id="arDetected"><div id="arTarget"></div></div>
+  <div id="arBottom">
+    <div id="progressWrap"><div id="scanMsg">ANALISI IN CORSO...</div><div id="progressBar"><div id="progressFill"></div></div></div>
+    <div id="detectedCard">
+      <div class="dc-head"><div class="dc-em" id="dcEm"></div><div><div class="dc-name" id="dcName"></div><div class="dc-type" id="dcType"></div></div></div>
+      <div class="dc-desc" id="dcDesc"></div>
+      <div class="dc-btns"><button id="btnDiscover" onclick="confirmDiscover()">SCOPRI</button><button id="btnDismiss" onclick="dismissDetect()">IGNORA</button></div>
+    </div>
+    <button id="btnScan" onclick="doScan()">SCANSIONA IL CIELO</button>
+  </div>
+</div>
+</div>
+<nav>
+  <button id="navHome" class="active" onclick="setScreen('home')"><span class="ic">&#127756;</span><span class="lb">HOME</span></button>
+  <button id="navAr" onclick="setScreen('ar')"><span class="ic">&#128247;</span><span class="lb">AR</span></button>
+  <button id="navExplore" onclick="setScreen('explore')"><span class="ic">&#128301;</span><span class="lb">CATALOGO</span></button>
+</nav>
+<script>
+const CONS=[
+  {id:"orion",name:"Orion",em:"&#11088;",desc:"Il cacciatore celeste, visibile d'inverno",stars:7,type:"constellation"},
+  {id:"ursa",name:"Orsa Maggiore",em:"&#128059;",desc:"Contiene il famoso Grande Carro",stars:7,type:"constellation"},
+  {id:"scorpius",name:"Scorpione",em:"&#129410;",desc:"Costellazione zodiacale estiva brillante",stars:18,type:"constellation"},
+  {id:"cassiopeia",name:"Cassiopeia",em:"&#128081;",desc:"Forma una W luminosa nel cielo del nord",stars:5,type:"constellation"},
+  {id:"leo",name:"Leone",em:"&#129409;",desc:"Costellazione zodiacale primaverile",stars:9,type:"constellation"},
+  {id:"cygnus",name:"Cigno",em:"&#129442;",desc:"Contiene la Croce del Nord",stars:9,type:"constellation"},
+  {id:"lyra",name:"Lira",em:"&#127925;",desc:"Contiene Vega, stella brillantissima",stars:5,type:"constellation"},
+  {id:"aquila",name:"Aquila",em:"&#129413;",desc:"Contiene Altair, Triangolo Estivo",stars:10,type:"constellation"},
+  {id:"perseus",name:"Perseo",em:"&#11088;",desc:"Eroe con la testa di Medusa",stars:19,type:"constellation"},
+  {id:"andromeda",name:"Andromeda",em:"&#127756;",desc:"Contiene la famosa galassia vicina",stars:16,type:"constellation"},
+  {id:"virgo",name:"Vergine",em:"&#127807;",desc:"Seconda costellazione piu grande",stars:15,type:"constellation"},
+  {id:"gemini",name:"Gemelli",em:"&#9802;",desc:"I gemelli Castore e Polluce",stars:17,type:"constellation"},
+  {id:"taurus",name:"Toro",em:"&#128002;",desc:"Contiene le Pleiadi e l'ammasso Iade",stars:19,type:"constellation"},
+  {id:"sagittarius",name:"Sagittario",em:"&#127993;",desc:"Punta verso il centro della Via Lattea",stars:12,type:"constellation"},
+  {id:"cancer",name:"Cancro",em:"&#129408;",desc:"La piu debole delle costellazioni zodiacali",stars:5,type:"constellation"},
+  {id:"pisces",name:"Pesci",em:"&#128031;",desc:"Due pesci legati da un nastro celeste",stars:18,type:"constellation"},
+];
+const PLANETS=[
+  {id:"mercury",name:"Mercurio",em:"&#9679;",desc:"Il pianeta piu vicino al Sole, senza atmosfera",diam:"4,879 km",dist:"77M km",type:"planet"},
+  {id:"venus",name:"Venere",em:"&#11088;",desc:"Il pianeta piu luminoso del cielo notturno",diam:"12,104 km",dist:"261M km",type:"planet"},
+  {id:"mars",name:"Marte",em:"&#128308;",desc:"Il pianeta rosso con la piu grande montagna",diam:"6,779 km",dist:"78M km",type:"planet"},
+  {id:"jupiter",name:"Giove",em:"&#128992;",desc:"Il gigante gassoso del sistema solare",diam:"139,820 km",dist:"628M km",type:"planet"},
+  {id:"saturn",name:"Saturno",em:"&#129680;",desc:"Il signore degli anelli ghiacciati",diam:"116,460 km",dist:"1.2B km",type:"planet"},
+  {id:"uranus",name:"Urano",em:"&#128309;",desc:"Il pianeta ghiacciato ruota su un fianco",diam:"50,724 km",dist:"2.7B km",type:"planet"},
+  {id:"neptune",name:"Nettuno",em:"&#127754;",desc:"I venti piu veloci del sistema solare",diam:"49,244 km",dist:"4.4B km",type:"planet"},
+  {id:"moon",name:"Luna",em:"&#127769;",desc:"Il nostro satellite naturale, specchio del Sole",diam:"3,474 km",dist:"384,400 km",type:"planet"},
+];
+const STRS=[
+  {id:"sirius",name:"Sirio",em:"&#128171;",desc:"La stella piu luminosa del cielo notturno",mag:-1.46,con:"Canis Major",type:"star"},
+  {id:"vega",name:"Vega",em:"&#128160;",desc:"Futuro polo nord celeste tra 12.000 anni",mag:0.03,con:"Lyra",type:"star"},
+  {id:"arcturus",name:"Arturo",em:"&#128993;",desc:"Gigante arancione, quarta stella piu brillante",mag:-0.05,con:"Bootes",type:"star"},
+  {id:"betelgeuse",name:"Betelgeuse",em:"&#128308;",desc:"Supergigante rossa, spalla di Orione",mag:0.42,con:"Orion",type:"star"},
+  {id:"rigel",name:"Rigel",em:"&#128153;",desc:"Supergigante blu-bianca, piede di Orione",mag:0.13,con:"Orion",type:"star"},
+  {id:"altair",name:"Altair",em:"&#9889;",desc:"Rotazione ultra-rapida, Triangolo Estivo",mag:0.77,con:"Aquila",type:"star"},
+  {id:"deneb",name:"Deneb",em:"&#10024;",desc:"Una delle stelle piu luminose in assoluto",mag:1.25,con:"Cygnus",type:"star"},
+  {id:"polaris",name:"Stella Polare",em:"&#11088;",desc:"La guida immobile dei navigatori del nord",mag:1.97,con:"Ursa Minor",type:"star"},
+  {id:"antares",name:"Antares",em:"&#128308;",desc:"Cuore dello Scorpione, supergigante rossa",mag:1.06,con:"Scorpius",type:"star"},
+  {id:"spica",name:"Spica",em:"&#128156;",desc:"Stella doppia, gioiello della Vergine",mag:0.98,con:"Virgo",type:"star"},
+  {id:"capella",name:"Capella",em:"&#127765;",desc:"Sistema di 4 stelle nel Cocchiere",mag:0.08,con:"Auriga",type:"star"},
+  {id:"aldebaran",name:"Aldebaran",em:"&#128992;",desc:"L'occhio del Toro, gigante arancione",mag:0.87,con:"Taurus",type:"star"},
+];
+const ALL=[...CONS,...PLANETS,...STRS];
+const discovered=new Set();
+let currentTab='c';
+let cameraStream=null,scanTimer=null,progTimer=null,detectedObj=null,isScanning=false;
+
+(function initStars(){
+  const cv=document.getElementById('stars'),ctx=cv.getContext('2d');
+  let t=0;
+  const pts=Array.from({length:200},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.6+0.3,spd:Math.random()*0.00012+0.00004,hue:Math.random()*360,tw:Math.random()*Math.PI*2}));
+  function resize(){cv.width=innerWidth;cv.height=innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  function draw(){
+    t+=0.012;ctx.clearRect(0,0,cv.width,cv.height);
+    function neb(cx,cy,r,col){const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);}
+    neb(cv.width*.3,cv.height*.4,cv.width*.5,'rgba(80,0,160,0.1)');
+    neb(cv.width*.75,cv.height*.6,cv.width*.4,'rgba(0,60,140,0.09)');
+    neb(cv.width*.5,cv.height*.85,cv.width*.35,'rgba(140,0,70,0.08)');
+    pts.forEach(s=>{s.x+=s.spd;if(s.x>1)s.x=0;const tw=Math.sin(t*2+s.tw)*.4+.6;const x=s.x*cv.width,y=s.y*cv.height;const g=ctx.createRadialGradient(x,y,0,x,y,s.r*3);g.addColorStop(0,'hsla('+(s.hue+t*18)+',100%,92%,'+tw+')');g.addColorStop(.5,'hsla('+(s.hue+t*18)+',100%,70%,'+(tw*.4)+')');g.addColorStop(1,'transparent');ctx.beginPath();ctx.arc(x,y,s.r*3,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();});
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';t.style.animation='none';t.offsetHeight;t.style.animation='toastIn .3s ease';setTimeout(()=>t.style.display='none',3000);}
+
+const SCREEN_ORDER=['home','ar','explore'];
+let _curScreen='home';
+
+function setScreen(s){
+  if(s===_curScreen)return;
+  if(s!=='ar'&&cameraStream)stopCam();
+
+  const fromIdx=SCREEN_ORDER.indexOf(_curScreen);
+  const toIdx=SCREEN_ORDER.indexOf(s);
+  const goRight=toIdx>fromIdx;
+
+  const screens={home:'homeScreen',ar:'arScreen',explore:'exploreScreen'};
+  const fromEl=document.getElementById(screens[_curScreen]);
+  const toEl=document.getElementById(screens[s]);
+
+  // animate out
+  fromEl.classList.add(goRight?'slide-out-left':'slide-out-right');
+  setTimeout(()=>{
+    fromEl.style.display='none';
+    fromEl.classList.remove('slide-out-left','slide-out-right');
+  },320);
+
+  // prepare incoming
+  toEl.style.display=s==='explore'?'flex':'block';
+  if(s==='home')toEl.style.display='flex';
+  toEl.classList.remove('slide-in-left','slide-in-right','fade-in');
+  void toEl.offsetWidth; // reflow
+  toEl.classList.add(goRight?'slide-in-right':'slide-in-left');
+  setTimeout(()=>toEl.classList.remove('slide-in-left','slide-in-right'),380);
+
+  _curScreen=s;
+  ['navHome','navAr','navExplore'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  ({home:'navHome',ar:'navAr',explore:'navExplore'})[s] && document.getElementById(({home:'navHome',ar:'navAr',explore:'navExplore'})[s]).classList.add('active');
+  if(s==='explore')renderList();
+  if(s==='home')updateHome();
+  if(s==='ar'){document.getElementById('arDiscCount').textContent=discovered.size+'/'+ALL.length+' OGGETTI SCOPERTI';}
+}
+
+function updateHome(){
+  const d=discovered.size,tot=ALL.length,circ=2*Math.PI*62;
+  document.getElementById('ringNum').textContent=d;
+  document.getElementById('ringTotal').textContent='/ '+tot+' SCOPERTI';
+  document.getElementById('ringPct').textContent=Math.round(d/tot*100)+'%';
+  const r=document.getElementById('ringProgress');
+  r.setAttribute('stroke-dasharray',circ);
+  r.setAttribute('stroke-dashoffset',circ*(1-d/tot));
+}
+updateHome();
+
+// Check HTTPS on load silently
+if(location.protocol!=='https:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){
+  document.getElementById('httpsBanner').style.display='block';
+}
+
+function setTab(t){
+  currentTab=t;
+  ['c','p','s'].forEach(id=>document.getElementById('tab'+id.toUpperCase()).classList.toggle('active',id===t));
+  renderList();
+}
+function renderList(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const src=currentTab==='c'?CONS:currentTab==='p'?PLANETS:STRS;
+  const items=q?src.filter(i=>i.name.toLowerCase().includes(q)||i.desc.toLowerCase().includes(q)):src;
+  const found=items.filter(i=>discovered.has(i.id)).length;
+  document.getElementById('expCount').textContent=items.length+' OGGETTI - '+found+' SCOPERTI';
+  document.getElementById('expList').innerHTML=items.map(item=>{
+    const disc=discovered.has(item.id);
+    const meta=disc?((item.stars?'Stelle: '+item.stars+' ':'')+(item.diam?item.diam+' ':'')+(item.mag!==undefined?'Mag '+item.mag:'')+(item.con?' - '+item.con:'')):'';
+    return '<div class="obj-card'+(disc?' found':'')+'"><div class="obj-em">'+item.em+'</div><div style="flex:1;min-width:0;"><div class="obj-name">'+( disc?item.name:'???????????')+(disc?'<span class="badge">SCOPERTO</span>':'')+'</div><div class="obj-desc">'+(disc?item.desc:'Inquadra con AR Camera per scoprire')+'</div>'+(meta?'<div class="obj-meta">'+meta+'</div>':'')+'</div><div class="lock">'+(disc?'&#9989;':'&#128274;')+'</div></div>';
+  }).join('');
+}
+
+function enableCam(){
+  // Check HTTPS
+  if(location.protocol!=='https:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){
+    document.getElementById('arIdleEm').innerHTML='&#128274;';
+    document.getElementById('arIdleTitle').textContent='HTTPS RICHIESTO';
+    document.getElementById('arIdleDesc').innerHTML='La fotocamera richiede una connessione sicura (HTTPS).<br><br>Carica il file su <strong style="color:#00ffff">tiiny.host</strong> o <strong style="color:#00ffff">GitHub Pages</strong> e apri quel link sul telefono.';
+    document.getElementById('btnEnableCam').style.display='none';
+    document.getElementById('httpsBanner').style.display='block';
+    return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    document.getElementById('arIdleEm').innerHTML='&#9888;&#65039;';
+    document.getElementById('arIdleTitle').textContent='NON SUPPORTATO';
+    document.getElementById('arIdleDesc').textContent='Il tuo browser non supporta la fotocamera. Usa Chrome o Safari aggiornato su mobile.';
+    document.getElementById('btnEnableCam').style.display='none';return;
+  }
+  const btn=document.getElementById('btnEnableCam');
+  btn.textContent='AVVIO...';btn.disabled=true;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})
+  .then(stream=>{
+    cameraStream=stream;
+    const vid=document.getElementById('arVideo');
+    vid.srcObject=stream;
+    vid.onloadedmetadata=()=>vid.play().catch(()=>{});
+    document.getElementById('arIdle').style.display='none';
+    ['arVideo','arOverlay','arGrid','c1','c2','c3','c4'].forEach(id=>document.getElementById(id).style.display='block');
+    document.getElementById('arTop').style.display='block';
+    document.getElementById('arBottom').style.display='block';
+    document.getElementById('arTopCount').textContent=discovered.size+'/'+ALL.length+' SCOPERTI';
+  })
+  .catch(err=>{
+    btn.disabled=false;
+    if(err.name==='NotAllowedError'||err.name==='PermissionDeniedError'){
+      document.getElementById('arIdleEm').innerHTML='&#128683;';
+      document.getElementById('arIdleTitle').textContent='PERMESSO NEGATO';
+      document.getElementById('arIdleDesc').textContent='Hai bloccato la fotocamera. Vai nelle Impostazioni del browser, trova questo sito e riabilita la Camera, poi riprova.';
+      btn.textContent='RIPROVA';
+    } else {
+      document.getElementById('arIdleEm').innerHTML='&#9888;&#65039;';
+      document.getElementById('arIdleTitle').textContent='ERRORE CAMERA';
+      document.getElementById('arIdleDesc').textContent='Errore: '+err.message+'. Ricarica la pagina o usa un browser diverso.';
+      btn.textContent='RIPROVA';
+    }
+  });
+}
+
+function stopCam(){
+  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
+  clearTimeout(scanTimer);clearInterval(progTimer);
+  isScanning=false;detectedObj=null;
+}
+
+function doScan(){
+  if(isScanning||detectedObj)return;
+  isScanning=true;
+  const btn=document.getElementById('btnScan');
+  btn.disabled=true;btn.textContent='SCANSIONE 0%';
+  document.getElementById('progressWrap').style.display='block';
+  document.getElementById('arReticle').style.display='flex';
+  document.getElementById('arDetected').style.display='none';
+  document.getElementById('detectedCard').style.display='none';
+  let p=0,mi=0;
+  const msgs=['Analisi spettrale...','Calcolo coordinate...','Identificazione oggetto...','Correzione atmosferica...','Triangolazione...'];
+  document.getElementById('scanMsg').textContent=msgs[0];
+  const mt=setInterval(()=>{mi=(mi+1)%msgs.length;document.getElementById('scanMsg').textContent=msgs[mi];},900);
+  progTimer=setInterval(()=>{p+=1.6;p=Math.min(p,100);document.getElementById('progressFill').style.width=p+'%';btn.textContent='SCANSIONE '+Math.round(p)+'%';if(p>=100)clearInterval(progTimer);},60);
+  const und=ALL.filter(o=>!discovered.has(o.id));
+  scanTimer=setTimeout(()=>{
+    clearInterval(mt);isScanning=false;
+    document.getElementById('arReticle').style.display='none';
+    document.getElementById('progressWrap').style.display='none';
+    btn.disabled=false;
+    if(und.length===0){btn.textContent='HAI SCOPERTO TUTTO! &#127881;';return;}
+    const found=und[Math.floor(Math.random()*und.length)];
+    detectedObj=found;
+    document.getElementById('arTarget').innerHTML=found.em;
+    document.getElementById('arDetected').style.display='flex';
+    document.getElementById('dcEm').innerHTML=found.em;
+    document.getElementById('dcName').textContent=found.name;
+    document.getElementById('dcType').textContent=(found.type==='constellation'?'COSTELLAZIONE':found.type==='planet'?'PIANETA':'STELLA')+' RILEVATO';
+    document.getElementById('dcDesc').textContent=found.desc;
+    document.getElementById('detectedCard').style.display='block';
+    document.getElementById('btnScan').style.display='none';
+    document.getElementById('arTopCount').textContent=discovered.size+'/'+ALL.length+' SCOPERTI';
+  },5500);
+}
+
+function confirmDiscover(){
+  if(!detectedObj)return;
+  discovered.add(detectedObj.id);
+  showToast('Scoperto: '+detectedObj.name+'!');
+  resetDetection();updateHome();
+  document.getElementById('arTopCount').textContent=discovered.size+'/'+ALL.length+' SCOPERTI';
+}
+function dismissDetect(){resetDetection();}
+function resetDetection(){
+  detectedObj=null;
+  document.getElementById('arDetected').style.display='none';
+  document.getElementById('detectedCard').style.display='none';
+  document.getElementById('btnScan').style.display='block';
+  document.getElementById('btnScan').textContent='SCANSIONA IL CIELO';
+  document.getElementById('progressFill').style.width='0%';
+}
+</script>
+</body>
+</html>
